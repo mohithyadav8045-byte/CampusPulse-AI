@@ -1,0 +1,654 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampusPulse AI</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #0b1020;
+            color: white;
+            line-height: 1.6;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1250px;
+            margin: 40px auto;
+        }
+
+        h1 {
+            font-size: 36px;
+            margin-bottom: 10px;
+        }
+
+        h2 {
+            margin-bottom: 15px;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            margin-bottom: 30px;
+        }
+
+        .panel {
+            background: #151f35;
+            border: 1px solid #293650;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        input[type="file"], input[type="text"] {
+            background: #0b1020;
+            border: 1px solid #334155;
+            color: white;
+            padding: 14px;
+            border-radius: 8px;
+            width: 75%;
+            margin-bottom: 10px;
+        }
+
+        button {
+            background: #0284c7;
+            color: white;
+            border: none;
+            padding: 14px 22px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            margin: 5px;
+        }
+
+        button:hover {
+            background: #0369a1;
+        }
+
+        .message {
+            margin-top: 12px;
+            color: #4ade80;
+        }
+
+        .suggestions {
+            margin-top: 15px;
+        }
+
+        .suggestions button {
+            background: #25344f;
+            color: #bae6fd;
+        }
+
+        .result-box {
+            background: #0b1020;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .result-box h3 {
+            color: #38bdf8;
+            margin-bottom: 12px;
+        }
+
+        .result-text {
+            background: #1e2b44;
+            padding: 18px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            white-space: pre-wrap;
+        }
+
+        .history-item {
+            background: #1e2b44;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 8px;
+        }
+
+        .error {
+            color: #f87171;
+        }
+
+        footer {
+            text-align: center;
+            color: #64748b;
+            padding: 25px;
+        }
+
+        @media(max-width: 700px) {
+            input[type="file"], input[type="text"] {
+                width: 100%;
+            }
+
+            h1 {
+                font-size: 27px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <p style="color:#38bdf8; letter-spacing:3px;">
+        SMART CAMPUS ANALYTICS
+    </p>
+
+    <h1>Welcome to CampusPulse AI</h1>
+
+    <p class="subtitle">
+        Your intelligent campus data analysis assistant.
+    </p>
+
+    <!-- UPLOAD SECTION -->
+
+    <div class="panel">
+
+        <h2>Upload Student Dataset</h2>
+
+        <p class="subtitle">
+            Upload your student CSV file to start analysing campus data.
+        </p>
+
+        <input type="file" id="csvFile" accept=".csv">
+
+        <button onclick="uploadFile()">Upload Dataset</button>
+
+        <div id="uploadMessage" class="message"></div>
+
+    </div>
+
+
+    <!-- ASK AI SECTION -->
+
+    <div class="panel">
+
+        <h2>Ask CampusPulse AI</h2>
+
+        <p class="subtitle">
+            Ask questions about student performance, attendance
+            and department statistics.
+        </p>
+
+        <div>
+            <input
+                type="text"
+                id="question"
+                placeholder="Ask your question here..."
+            >
+
+            <button onclick="analyseData()">Analyse</button>
+        </div>
+
+        <div class="suggestions">
+
+            <button onclick="askQuestion('Which department has the highest average marks?')">
+                Highest Department
+            </button>
+
+            <button onclick="askQuestion('Who are the top 5 students?')">
+                Top 5 Students
+            </button>
+
+            <button onclick="askQuestion('What is the average attendance?')">
+                Average Attendance
+            </button>
+
+            <button onclick="askQuestion('Which students have attendance below 75%?')">
+                Low Attendance
+            </button>
+
+        </div>
+
+        <!-- NORMAL ENGLISH OUTPUT -->
+
+        <div id="result" class="result-box" style="display:none;">
+
+            <h3>AI Analysis Report</h3>
+
+            <div id="answer" class="result-text"></div>
+
+            <div id="toolInfo"></div>
+
+        </div>
+
+        <div id="errorMessage" class="error"></div>
+
+    </div>
+
+
+    <!-- HISTORY SECTION -->
+
+    <div class="panel">
+
+        <h2>Analysis History</h2>
+
+        <button onclick="loadHistory()">Refresh History</button>
+
+        <div id="history">
+            <p class="subtitle">Your previous analyses will appear here.</p>
+        </div>
+
+    </div>
+
+</div>
+
+<footer>
+    CampusPulse AI | Smart Campus Analytics | Hackathon Project
+</footer>
+
+
+<script>
+
+// UPLOAD CSV FILE
+
+async function uploadFile() {
+
+    const fileInput = document.getElementById("csvFile");
+    const message = document.getElementById("uploadMessage");
+
+    if (!fileInput.files.length) {
+        message.textContent = "Please select a CSV file first.";
+        return;
+    }
+
+    const formData = new FormData();
+
+    formData.append("file", fileInput.files[0]);
+
+    message.textContent = "Uploading dataset...";
+
+    try {
+
+        const response = await fetch("/upload", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error);
+        }
+
+        message.textContent =
+            "SUCCESS! Dataset uploaded successfully! Total Students: "
+            + data.rows;
+
+        document.getElementById("errorMessage").textContent = "";
+
+    } catch (error) {
+
+        message.textContent = "";
+
+        document.getElementById("errorMessage").textContent =
+            "Upload Error: " + error.message;
+
+    }
+
+}
+
+
+// FILL QUESTION FROM SUGGESTION BUTTON
+
+function askQuestion(question) {
+
+    document.getElementById("question").value = question;
+
+    analyseData();
+
+}
+
+
+// CONVERT JSON RESULTS INTO NORMAL ENGLISH
+
+function formatResult(data) {
+
+    if (!data || typeof data !== "object") {
+        return "The analysis was completed, but no detailed result was returned.";
+    }
+
+    let output = [];
+
+    // DEPARTMENT ANALYSIS
+
+    if (data.department_averages) {
+
+        const departments = data.department_averages;
+
+        const highest = data.highest_department;
+        const highestAverage = data.highest_average;
+
+        output.push(
+            "Department Performance Analysis"
+        );
+
+        output.push("");
+
+        for (const department in departments) {
+
+            output.push(
+                department + " department has an average score of "
+                + Number(departments[department]).toFixed(2)
+                + " marks."
+            );
+
+        }
+
+        if (highest) {
+
+            output.push("");
+
+            output.push(
+                "The " + highest +
+                " department achieved the highest average marks of "
+                + Number(highestAverage).toFixed(2) + "."
+            );
+
+        }
+    }
+
+
+    // LOW ATTENDANCE ANALYSIS
+
+    if (data.students_below_threshold !== undefined) {
+
+        output.push(
+            "A total of " + data.students_below_threshold +
+            " students have attendance below "
+            + data.threshold + "%."
+        );
+
+        if (data.average_attendance !== undefined) {
+
+            output.push(
+                "The overall average attendance is "
+                + data.average_attendance + "%."
+            );
+
+        }
+
+        if (data.records && data.records.length) {
+
+            output.push("");
+            output.push("Students requiring attendance improvement:");
+
+            data.records.forEach(student => {
+
+                output.push(
+                    student.student_name +
+                    " (" + student.department +
+                    ") has " + student.attendance +
+                    "% attendance and " + student.marks + " marks."
+                );
+
+            });
+
+        }
+    }
+
+
+    // TOP STUDENTS
+
+    if (data.top_students || data.records) {
+
+        const students = data.top_students || data.records;
+
+        if (Array.isArray(students) && students.length) {
+
+            output.push("Student Performance:");
+
+            students.forEach((student, index) => {
+
+                output.push(
+                    (index + 1) + ". " +
+                    (student.student_name || student.name || "Student") +
+                    " from " + (student.department || "Unknown department") +
+                    " scored " + (student.marks ?? student.total_marks ?? "N/A") +
+                    " marks."
+                );
+
+            });
+
+        }
+    }
+
+
+    // AVERAGE ATTENDANCE
+
+    if (
+        data.average_attendance !== undefined &&
+        data.students_below_threshold === undefined
+    ) {
+
+        output.push(
+            "The average attendance of all students is "
+            + data.average_attendance + "%."
+        );
+
+    }
+
+
+    // DATASET SUMMARY
+
+    if (data.total_students !== undefined) {
+
+        output.push(
+            "The dataset contains " + data.total_students +
+            " students."
+        );
+
+    }
+
+    if (data.total_records !== undefined) {
+
+        output.push(
+            "A total of " + data.total_records +
+            " student records were analysed."
+        );
+
+    }
+
+
+    // GENERAL FALLBACK FOR OTHER RESULT TYPES
+
+    if (output.length === 0) {
+
+        for (const key in data) {
+
+            const value = data[key];
+
+            if (
+                typeof value === "string" ||
+                typeof value === "number"
+            ) {
+
+                output.push(
+                    key.replaceAll("_", " ") +
+                    ": " + value + "."
+                );
+
+            }
+
+        }
+
+    }
+
+    return output.length
+        ? output.join("\n")
+        : "Analysis completed successfully.";
+}
+
+
+// ASK AI AND ANALYSE DATA
+
+async function analyseData() {
+
+    const question =
+        document.getElementById("question").value.trim();
+
+    const resultBox =
+        document.getElementById("result");
+
+    const answer =
+        document.getElementById("answer");
+
+    const error =
+        document.getElementById("errorMessage");
+
+    const toolInfo =
+        document.getElementById("toolInfo");
+
+    if (!question) {
+
+        error.textContent = "Please enter a question.";
+
+        return;
+    }
+
+    error.textContent = "";
+
+    resultBox.style.display = "block";
+
+    answer.textContent = "CampusPulse AI is analysing your data...";
+
+    toolInfo.textContent = "";
+
+    try {
+
+        const response = await fetch("/ask", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                question: question
+            })
+
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Analysis failed.");
+        }
+
+        // DISPLAY NORMAL ENGLISH
+
+        answer.textContent = data.explanation
+            ? data.explanation
+            : formatResult(data.result);
+
+        // If explanation looks like raw JSON, use formatter instead.
+        const explanation = (data.explanation || "").trim();
+
+        if (
+            explanation.startsWith("{") ||
+            explanation.startsWith("[")
+        ) {
+            answer.textContent = formatResult(data.result);
+        }
+
+        toolInfo.textContent =
+            "Analysis tool used: " + data.tool_name;
+
+        loadHistory();
+
+    } catch (err) {
+
+        resultBox.style.display = "none";
+
+        error.textContent = "Error: " + err.message;
+
+    }
+
+}
+
+
+// LOAD ANALYSIS HISTORY
+
+async function loadHistory() {
+
+    const history =
+        document.getElementById("history");
+
+    try {
+
+        const response = await fetch("/history");
+
+        const data = await response.json();
+
+        history.innerHTML = "";
+
+        if (!data.history || data.history.length === 0) {
+
+            history.textContent = "No analysis history available.";
+
+            return;
+        }
+
+        data.history.forEach(item => {
+
+            const div = document.createElement("div");
+
+            div.className = "history-item";
+
+            const question = document.createElement("strong");
+            question.textContent = "Question: " + item.question;
+
+            const result = document.createElement("p");
+            result.textContent = "Result: " + item.result;
+
+            const date = document.createElement("small");
+            date.textContent = item.created_at;
+
+            div.append(question, result, date);
+
+            history.appendChild(div);
+
+        });
+
+    } catch (error) {
+
+        history.textContent = "Unable to load analysis history.";
+
+    }
+
+}
+
+
+// LOAD HISTORY WHEN PAGE OPENS
+
+window.addEventListener("DOMContentLoaded", loadHistory);
+
+
+// ENTER KEY TO ANALYSE
+
+document.getElementById("question").addEventListener(
+    "keydown",
+    function(event) {
+
+        if (event.key === "Enter") {
+            analyseData();
+        }
+
+    }
+);
+
+</script>
+
+</body>
+</html>
